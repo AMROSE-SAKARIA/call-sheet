@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call Sheet</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1c1b19; --muted:#6b6860; --line:#e4e1d8; --accent:#c8402a; --scene:#2f5d8a; --cast:#2e7d5b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:720px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.3rem; margin:0; }
+  h2 { font-size:1rem; margin:0 0 10px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  header.app { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .tabs { display:flex; gap:6px; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:8px 12px; border-radius:8px; cursor:pointer; }
+  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+  button.active { background:var(--ink); color:#fff; border-color:var(--ink); }
+  button.link { border:none; background:none; color:var(--accent); padding:4px 6px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:14px; }
+  label { display:block; font-size:.8rem; color:var(--muted); margin-bottom:2px; }
+  input, textarea { width:100%; font:inherit; padding:8px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  textarea { min-height:90px; resize:vertical; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .grid .full { grid-column:1 / -1; }
+  .row { display:grid; grid-template-columns:70px 1fr 120px 36px; gap:6px; margin-bottom:8px; align-items:center; }
+  .row.cast { grid-template-columns:1fr 1fr 120px 36px; }
+  .row .del { padding:6px 0; color:var(--accent); }
+  .hint { color:var(--muted); font-size:.85rem; margin:6px 0 0; }
+  .banner { background:#fff4d6; border:1px solid #ecd48a; border-radius:10px; padding:10px 12px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  /* The sheet */
+  .sheet { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .sheet-head { padding:18px 16px; border-bottom:2px solid var(--ink); }
+  .sheet-head .title { font-size:1.4rem; font-weight:700; margin:0 0 4px; }
+  .sheet-head .meta { color:var(--muted); }
+  .general { margin-top:12px; display:inline-block; background:var(--accent); color:#fff; padding:6px 12px; border-radius:8px; font-weight:700; }
+  .notes { padding:12px 16px; border-bottom:1px solid var(--line); background:#faf9f5; white-space:pre-wrap; }
+  .item { display:grid; grid-template-columns:84px 1fr; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line); }
+  .item:last-child { border-bottom:none; }
+  .time { font-weight:700; font-variant-numeric:tabular-nums; }
+  .time.none { color:var(--muted); font-weight:400; }
+  .tag { display:inline-block; font-size:.68rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:1px 6px; border-radius:4px; color:#fff; margin-right:6px; vertical-align:middle; }
+  .tag.scene { background:var(--scene); } .tag.cast { background:var(--cast); } .tag.general { background:var(--accent); }
+  .detail { color:var(--muted); }
+  .empty { padding:24px 16px; color:var(--muted); text-align:center; }
+  .toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:8px 14px; border-radius:8px; display:none; }
+  .hidden { display:none !important; }
+  @media (max-width:520px) { .row { grid-template-columns:56px 1fr 100px 32px; } .row.cast { grid-template-columns:1fr 1fr 100px 32px; } }
+  @media print {
+    body { background:#fff; }
+    .no-print { display:none !important; }
+    .wrap { max-width:none; padding:0; }
+    .sheet { border:none; }
+    #editor { display:none !important; }
+    #sheetView { display:block !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app no-print">
+    <h1>🎬 Call Sheet</h1>
+    <div class="tabs" id="tabs">
+      <button data-action="view-edit" id="tab-edit">Edit</button>
+      <button data-action="view-sheet" id="tab-sheet">Call sheet</button>
+    </div>
+  </header>
+
+  <div class="banner no-print hidden" id="sharedBanner">
+    <span>You're viewing a shared call sheet.</span>
+    <button data-action="edit-copy">Make my own editable copy</button>
+  </div>
+
+  <main id="editor">
+    <section class="card">
+      <h2>Shoot day</h2>
+      <div class="grid">
+        <div class="full"><label for="d-title">Production / title</label><input id="d-title" data-day="title" placeholder="e.g. Monsoon Letters – Day 3"></div>
+        <div><label for="d-date">Date</label><input id="d-date" type="date" data-day="date"></div>
+        <div><label for="d-call">General call time</label><input id="d-call" type="time" data-day="callTime"></div>
+        <div class="full"><label for="d-loc">Location</label><input id="d-loc" data-day="location" placeholder="Address or place name"></div>
+        <div class="full"><label for="d-notes">Notes (optional)</label><textarea id="d-notes" data-day="notes" placeholder="Parking, weather, lunch time..."></textarea></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Scenes</h2>
+      <div id="sceneRows"></div>
+      <button data-action="add-scene">+ Add scene</button>
+      <details style="margin-top:12px">
+        <summary>Paste a scene list</summary>
+        <p class="hint">One scene per line, like <code>Sc 12 - INT. KITCHEN - Maya argues with dad - 9:30am</code> or <code>14, Rooftop chase, 14:00</code>.</p>
+        <textarea id="pasteBox" placeholder="Sc 1 - EXT. BEACH - Sunrise walk - 6:30am&#10;Sc 2 - INT. CAFE - First meeting - 10:00"></textarea>
+        <p><button data-action="import">Fill scenes from text</button></p>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>Cast</h2>
+      <div id="castRows"></div>
+      <button data-action="add-cast">+ Add cast</button>
+    </section>
+
+    <p class="no-print"><button class="link" data-action="clear">Clear everything</button></p>
+  </main>
+
+  <section id="sheetView" class="hidden">
+    <div class="no-print" style="display:flex; gap:8px; margin-bottom:12px">
+      <button class="primary" data-action="share">Share</button>
+      <button data-action="print">Print / PDF</button>
+    </div>
+    <div class="sheet" id="sheet"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
